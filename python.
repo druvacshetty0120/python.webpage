@@ -1,0 +1,106 @@
+import os
+from datetime import datetime
+from flask import Flask, render_template_string, request, redirect, url_for, flash
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-123")
+
+# Sample project data for the portfolio grid
+PROJECTS = [
+    {
+        "title": "Minimalist E-Commerce UI",
+        "category": "UI/UX Design",
+        "desc": "Clean product grid with responsive CSS Grid and micro-interactions.",
+        "tag": "HTML / CSS"
+    },
+    {
+        "title": "Analytics Dashboard",
+        "category": "Web App",
+        "desc": "Dark-mode financial dashboard featuring real-time data cards.",
+        "tag": "Python / Flask"
+    },
+    {
+        "title": "Creative Agency Landing",
+        "category": "Responsive Design",
+        "desc": "Mobile-first hero typography with smooth scroll navigation.",
+        "tag": "CSS Flexbox"
+    }
+]
+
+HTML_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Web Design Studio</title>
+    <style>
+        :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --accent: #38bdf8; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+        body { background: var(--bg); color: var(--text); line-height: 1.6; }
+        header { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 8%; border-bottom: 1px solid #334155; }
+        .logo { font-size: 1.4rem; font-weight: 700; color: var(--accent); text-decoration: none; }
+        nav a { color: var(--text); text-decoration: none; margin-left: 1.5rem; font-size: 0.95rem; }
+        nav a:hover { color: var(--accent); }
+        .hero { text-align: center; padding: 5rem 8% 4rem; max-width: 800px; margin: auto; }
+        .hero h1 { font-size: 2.8rem; margin-bottom: 1rem; line-height: 1.2; }
+        .hero p { color: #94a3b8; font-size: 1.1rem; margin-bottom: 2rem; }
+        .btn { background: var(--accent); color: #0f172a; padding: 0.75rem 1.5rem; border-radius: 6px; text-decoration: none; font-weight: 600; border: none; cursor: pointer; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; padding: 2rem 8%; }
+        .card { background: var(--card); padding: 1.5rem; border-radius: 10px; border: 1px solid #334155; transition: transform 0.2s; }
+        .card:hover { transform: translateY(-4px); border-color: var(--accent); }
+        .tag { display: inline-block; background: #0284c733; color: var(--accent); padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.8rem; margin-bottom: 0.75rem; }
+        .contact { max-width: 500px; margin: 3rem auto; padding: 2rem; background: var(--card); border-radius: 10px; }
+        input, textarea { width: 100%; padding: 0.75rem; margin: 0.5rem 0 1rem; background: var(--bg); border: 1px solid #334155; color: var(--text); border-radius: 6px; }
+        .flash { background: #10b98133; color: #34d399; padding: 0.75rem; border-radius: 6px; margin-bottom: 1rem; text-align: center; }
+        footer { text-align: center; padding: 2rem; color: #64748b; font-size: 0.9rem; border-top: 1px solid #334155; margin-top: 3rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="/" class="logo">PixelCraft</a>
+        <nav><a href="#work">Work</a><a href="#contact">Contact</a></nav>
+    </header>
+    <section class="hero">
+        <h1>Designing Clean &amp; Responsive Web Experiences</h1>
+        <p>Built with Python, Flask, and modern CSS Grid architecture.</p>
+        <a href="#work" class="btn">Explore Projects</a>
+    </section>
+    <section id="work" class="grid">
+        {% for item in projects %}
+        <div class="card">
+            <span class="tag">{{ item.tag }}</span>
+            <h3>{{ item.title }}</h3>
+            <p style="color: #94a3b8; margin-top: 0.5rem;">{{ item.desc }}</p>
+        </div>
+        {% endfor %}
+    </section>
+    <section id="contact" class="contact">
+        <h2 style="margin-bottom: 1rem;">Start a Project</h2>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}<div class="flash">{{ messages[0] }}</div>{% endif %}
+        {% endwith %}
+        <form method="POST" action="/contact">
+            <input type="text" name="name" placeholder="Your Name" required>
+            <input type="email" name="email" placeholder="Your Email" required>
+            <textarea name="message" rows="3" placeholder="Tell us about your website..." required></textarea>
+            <button type="submit" class="btn" style="width: 100%;">Send Message</button>
+        </form>
+    </section>
+    <footer>&copy; {{ year }} PixelCraft Web Design. Hosted on GitHub.</footer>
+</body>
+</html>
+"""
+
+@app.route("/")
+def home():
+    return render_template_string(HTML_TEMPLATE, projects=PROJECTS, year=datetime.now().year)
+
+@app.route("/contact", methods=["POST"])
+def contact():
+    name = request.form.get("name", "Visitor")
+    flash(f"Thanks {name}! Your web design inquiry has been received.")
+    return redirect(url_for("home") + "#contact")
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5000)
